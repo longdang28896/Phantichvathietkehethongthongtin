@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phân tích & Thiết kế HTTT</title>
+    <style>
+        :root {
+            --primary-color: #6a1b9a;
+            --secondary-color: #f3e5f5;
+            --text-color: #2c3e50;
+            --correct-color: #2e7d32;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background-color: #fafafa;
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 20px 0;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .search-box {
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary-color);
+        }
+
+        .quiz-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border-left: 6px solid var(--primary-color);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .question-title {
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .answer-box {
+            background-color: var(--secondary-color);
+            padding: 10px 15px;
+            border-radius: 6px;
+            color: var(--correct-color);
+            font-weight: 500;
+            border: 1px dashed var(--primary-color);
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>📊 Phân tích & Thiết kế HTTT</h1>
+        <p>Hệ thống tra cứu 103 câu hỏi ôn tập</p>
+    </header>
+
+    <div class="search-box">
+        <input type="text" id="searchInput" placeholder="Gõ từ khóa để tìm câu hỏi hoặc đáp án..." onkeyup="filterQuiz()">
+    </div>
+
+    <div id="quizList"></div>
+    <div id="noResults" class="no-results" style="display:none;">Không tìm thấy câu hỏi nào phù hợp.</div>
+</div>
+
+<script>
+    const quizData = [
+        {q: "Yêu cầu chủ yếu nhất của tư duy tiếp cận hệ thống là gì ?", a: "Xem xét hệ thống trong tổng thể vốn có của nó cùng với mối liên hệ trong và ngoài"},
+        {q: "Mức độ trừu tượng hóa logic trả lời cho câu hỏi nào?", a: "What?"},
+        {q: "Điều gì khác biệt giữa 2 hướng cấu trúc và đối tượng?", a: "Trạng thái hệ thống (tập trung/phân tán)"},
+        {q: "Quan điểm hướng đối tượng dựa trên?", a: "Các “đối tượng“"},
+        {q: "Tiếp cận hướng cấu trúc hướng vào việc gì?", a: "Cải tiến cấu trúc chương trình dựa trên việc mô-đun hóa"},
+        {q: "Ý tưởng của phương pháp mô hình hóa là nghiên cứu tập trung vào cái gì ?", a: "Đối tượng “tương tự”"},
+        {q: "Mức độ trừu tượng hóa vật lý thể hiện ở điểm nào?", a: "Làm rõ kiến trúc vật lý của hệ thống"},
+        {q: "Cách tiếp cận hướng đối tượng dựa trên ý tưởng nào?", a: "Che dấu thông tin"},
+        {q: "Các phần tử trong một hệ thống có đặc điểm gì ?", a: "Khác nhau hoàn toàn"},
+        {q: "Hệ thống có tính chất gì?", a: "Tính nhất thể"},
+        {q: "Mô hình vòng đời cổ điển có tính chất gì ?", a: "Hệ thống, tuần tự"},
+        {q: "Bản chất của việc phát triển một hệ thống thông tin là?", a: "Là thiết kế lại tổ chức"},
+        {q: "Phát triển một HTTT bắt đầu từ khi nào?", a: "Lập kế hoạch"},
+        {q: "Sơ đồ sai ở đâu ?", a: "Thứ tự các tiến trình"},
+        {q: "Các giai đoạn trung tâm bao gồm các pha nào ?", a: "Phân tích, thiết kế"},
+        {q: "HTTT quản lý có khả năng gì?", a: "Có thể tạo ra thông tin mới"},
+        {q: "Nguyên tắc thiết kế theo chu trình thể hiện ở chỗ nào ?", a: "Có thể theo cấu trúc lặp"},
+        {q: "Hệ thống là gì ?", a: "Hệ thống là tập hợp các phần tử và tập hợp các mối quan hệ, tạo thành một thể thống nhất, sinh ra tính “trồi”."},
+        {q: "Chọn phát biểu đúng về HTTT.", a: "HTTT cần có phương pháp xử lý thông tin"},
+        {q: "Vòng đời phát triển các hệ thống có vai trò gì?", a: "Phương pháp luận"},
+        {q: "Cần xác định mô hình phân tích nào?", a: "Sơ đồ luồng dữ liệu mức đỉnh"},
+        {q: "Chiều mức bất biến trong mô hình không gian phát triển hệ thống?", a: "Mức vật lý, mức logic, mức khái niệm"},
+        {q: "Mã hóa kiểu liệt kê có Ưu điểm gì ?", a: "Đơn giản"},
+        {q: "Mô hình khái niệm dữ liệu sai ở đâu ?", a: "loại và bản số"},
+        {q: "Mã phân đoạn có đặc điểm gì ?", a: "Không nhập nhằng"},
+        {q: "Mối quan hệ sai ở chỗ nào ?", a: "loại (1-1,1-N,N-N) và bản số"},
+        {q: "Mã hóa theo lát có nhược điểm gì ?", a: "Thiếu gợi ý"},
+        {q: "Mã phân cấp có nhược điểm gì ?", a: "có thể bị bão hoà"},
+        {q: "Đặc tả dữ liệu được xem như việc xác định cái gì ?", a: "xác định tên, dạng dữ liệu và tính chất của dữ liệu, không phụ thuộc người sử dụng, không phụ thuộc yêu cầu tìm kiếm"},
+        {q: "Mã hóa theo lát có đặc điểm gì ?", a: "Không nhập nhằng"},
+        {q: "Mối quan hệ sai ở đâu ?", a: "loại và bản số"},
+        {q: "Mã hóa kiểu liệt kê có khuyết điểm gì ?", a: "Không xen được"},
+        {q: "Xác định thực thể đúng ?", a: "HANG1(#mã hàng, tên hàng, đơn vị tính, giá)"},
+        {q: "Mã hóa kiểu liệt kê có đặc điểm gì (đầy đủ)?", a: "Không nhập nhằng, Đơn giản, Thêm phía sau, không xen được, Thiếu tính gợi ý, cần phải có bảng tương ứng"},
+        {q: "Mã phân cấp có đặc tính gì ?", a: "Mở rộng, xen thêm được"},
+        {q: "Một thực thể bao gồm những thành phần nào ?", a: "Tên thực thể, Danh sách thuộc tính, Thuộc tính định danh"},
+        {q: "Các yêu cầu được chia làm các loại nào?", a: "Các yêu cầu chức năng, các yêu cầu phi chức năng"},
+        {q: "Nguyên tắc phân rã cha-con trong sơ đồ phân cấp?", a: "Một cha có nhiều con, một con chỉ thuộc 1 cha"},
+        {q: "Sơ đồ ngữ cảnh sai ở đâu ?", a: "Kho dữ liệu"},
+        {q: "Các phương pháp điều tra truyền thống?", a: "Phiếu điều tra, nghiên cứu tài liệu, quan sát, phỏng vấn"},
+        {q: "Ma trận E_F sai ở đâu?", a: "Tên thực thể"},
+        {q: "Sơ đồ phân cấp chức năng sai ở đâu ?", a: "Quan hệ cha-con"},
+        {q: "Ma trận E_F sai ở đâu (câu 43)?", a: "Tên chức năng"},
+        {q: "Mục đích của quy trình điều tra?", a: "Hỗ trợ mô hình hóa, tiến hành từ trên xuống, lặp đi lặp lại"},
+        {q: "Các phương pháp điều tra hiện đại?", a: "Phương pháp làm bản mẫu, thiết kế ứng dụng liên kết, phát triển ứng dụng nhanh."},
+        {q: "Yêu cầu phi chức năng là hạn chế về:", a: "Các nguồn lực của hệ thống."},
+        {q: "Yêu cầu phi chức năng là đặc tính gì?", a: "Hạn chế hoặc ràng buộc"},
+        {q: "Tách lược đồ HĐ đạt cao nhất là 2NF ?", a: "HĐ1(Số, Ngày, mã Khách) và HĐ2(mã khách, tên khách, Địa chỉ)"},
+        {q: "Tách lược đồ HĐ(Số, mã hàng...) đạt 2NF ?", a: "HĐ1(mã hàng, tên hàng, mô tả, ĐV) và HĐ2(Số, mã hàng, số lượng)"},
+        {q: "Lược đồ quan hệ có dạng nào ?", a: "R(a1,a2,…an)"},
+        {q: "Sơ đồ sau sai ở đâu (câu 51)?", a: "bản số"},
+        {q: "Lược đồ ĐONĐATHANG đạt chuẩn cao nhất là ?", a: "1NF"},
+        {q: "Lược đồ ĐONĐAT1 đạt chuẩn cao nhất là ?", a: "2NF"},
+        {q: "Tách lược đồ HĐ đạt 3NF ?", a: "HĐ1(Số, Ngày, mã Khách) và HĐ2(mã Khách, tên khách, Địa chỉ"},
+        {q: "Lược đồ DONĐATHANG(Số, mã hàng, số lượng, giá) đạt chuẩn?", a: "2NF"},
+        {q: "Thiết kế hướng chức năng theo quan điểm nào?", a: "chức năng"},
+        {q: "Thành quả của mỗi hoạt động thiết kế là?", a: "đặc tả"},
+        {q: "Thiết kế hướng đối tượng nhìn nhận hệ thống là?", a: "đối tượng"},
+        {q: "Thiết kế kiểm soát đảm bảo vấn đề gì?", a: "toàn vẹn dữ liệu"},
+        {q: "Thiết kế thủ tục mô tả cái gì?", a: "các thuật giải"},
+        {q: "Lược đồ ĐONĐAT2 đạt chuẩn cao nhất là ?", a: "3NF"},
+        {q: "Lược đồ PHIEUXUAT(Số, ngày, mã khách, mã kho) đạt chuẩn?", a: "3NF"},
+        {q: "Lược đồ DONĐATHANG(Số, mã hàng, số lượng) đạt chuẩn?", a: "3NF"},
+        {q: "Tách lược đồ HOAĐON đạt 1NF:", a: "HĐ1(Số, Ngày,mã Khách, tên khách, Địa chỉ) và HĐ2(Số, mã hàng, tên hàng, mô tả, ĐV, số lượng)"},
+        {q: "Tách lược đồ HĐ(Số, ngày, mã Khách, mã kho) đạt 3NF ?", a: "HĐ(Số, Ngày, mã Khách, mã kho)"},
+        {q: "Phương pháp cấu trúc làm mịn kiến trúc theo cách nào?", a: "từ trên xuống"},
+        {q: "Thiết kế cho phép thực hiện về mặt nào ?", a: "vật lý"},
+        {q: "Thiết kế giao diện tập trung quản lý cái gì ?", a: "liên kết thủ tục"},
+        {q: "Một lược đồ quan hệ bao gồm những thành phần nào ?", a: "tên, danh sách thuộc tính, thuộc tính khóa"},
+        {q: "Tách lược đồ HĐ(Số, mã hàng, số lượng, giá) đạt 3NF ?", a: "HĐ1(Số, số lượng) và HĐ2(mã hàng, giá)"},
+        {q: "Lược đồ DONĐATHANG(mã hàng, tên hàng, mô tả...) đạt chuẩn?", a: "2NF"},
+        {q: "Sơ đồ luồng dữ liệu hệ thống nhận được từ mô hình nào?", a: "sơ đồ tiến trình nghiệp vụ"},
+        {q: "Thiết kế hạ tầng kỹ thuật quan tâm đến?", a: "yêu cầu hệ thống kỹ thuật"},
+        {q: "Mô-đun ghép nối chặt chẽ nếu sử dụng?", a: "dùng các biến chung và có trao đổi các thông tin điều khiển"},
+        {q: "Thiết kế dữ liệu tập trung vào?", a: "cấu trúc dữ liệu"},
+        {q: "Độ thích nghi tối ưu thì thành phần phải có tính chất?", a: "tự chứa"},
+        {q: "Thiết kế dễ thích nghi có quan hệ rõ ràng giữa?", a: "lược đồ cấu trúc và dạng của sơ đồ luồng dữ liệu"},
+        {q: "Thiết kế chương trình và đặc tả mô-đun quan tâm đến?", a: "thành phần cấu trúc chính của chương trình."},
+        {q: "Hai hướng thiết kế thông dụng?", a: "Hướng chức năng và đối tượng"},
+        {q: "Lược đồ DONĐATHANG(... tổng tiền) đạt chuẩn cao nhất?", a: "2NF"},
+        {q: "Bốn tính chất cơ bản của mô-đun là?", a: "Vào/ra, Chức năng, Cơ chế, Dữ liệu cục bộ"},
+        {q: "Hiển thị thông tin nên dùng cách hiển thị?", a: "tương tự"},
+        {q: "Phương pháp tinh chỉnh từng bước chú ý đến?", a: "Cả 2 khía cạnh dữ liệu và xử lý"},
+        {q: "Giao diện người- máy là gì?", a: "cơ chế"},
+        {q: "Thiết kế giao diện chuyển chức năng từ sơ đồ nào?", a: "sơ đồ luồng dữ liệu hệ thống"},
+        {q: "Sơ đồ khối bao gồm?", a: "Hình thoi (điều kiện), Hình chữ nhật (chức năng), Đường thẳng có hướng"},
+        {q: "Xác định phương tiện đặc tả chức năng?", a: "Bảng và cây quyết định"},
+        {q: "Sơ đồ luồng dữ liệu mức dưới đỉnh cho phép vẽ?", a: "Vẽ kho dữ liệu có quan hệ trực tiếp với nhiều chức năng con"},
+        {q: "Quy trình xây dựng sơ đồ luồng dữ liệu mức dưới đỉnh?", a: "c, b, a (Khoanh vùng -> Dựa vào phân cấp -> Vẽ lại đường liên kết)"},
+        {q: "Thiết kế hướng chức năng dùng gì để thống nhất dữ liệu?", a: "từ điển dữ liệu"},
+        {q: "Nguyên tắc quan trọng nhất của Shneiderman?", a: "nhất quán"},
+        {q: "Các cấu phần của giao diện bao gồm:", a: "Tiêu đề, các cửa sổ và các nút lệnh"},
+        {q: "Đặc tả bằng phương trình toán học?", a: "Tên chức năng, đầu vào, đầu ra, mô tả nội dung xử lý"},
+        {q: "Quy trình xây dựng sơ đồ luồng dữ liệu mức đỉnh?", a: "c, b, a (Làm mịn -> Thêm kho -> Thêm luồng)"},
+        {q: "Sơ đồ luồng dữ liệu cho phép vẽ (câu 96)?", a: "Vẽ cùng 1 kho dữ liệu ở nhiều nơi"},
+        {q: "Đặc trưng của thiết kế hướng đối tượng?", a: "không có vùng dữ liệu dùng chung"},
+        {q: "Trong đặc tả mô-đun thì mô-đun là gì?", a: "Chương trình con thủ tục, hàm hoặc tập hợp câu lệnh"},
+        {q: "Trong phạm trù vào dữ liệu, cần làm gì?", a: "Tối thiểu số hành động đưa vào mà người dùng cần thực hiện"},
+        {q: "Ba cặp phạm trù thiết kế giao diện là?", a: "Tương tác chung, Hiển thị thông tin, Vào dữ liệu"},
+        {q: "Bản chất của Sơ đồ luồng dữ liệu là gì?", a: "mô tả các chức năng của hệ thống theo tiến trình"},
+        {q: "Đặc tả chức năng bằng ngôn ngữ có cấu trúc?", a: "Động từ hành động (tiến trình), Danh từ (dữ liệu), Ba cấu trúc điển hình"},
+        {q: "Sơ đồ luồng dữ liệu cho phép vẽ (câu 103)?", a: "vẽ cùng 1 tác nhân ngoài ở nhiều nơi"}
+    ];
+
+    const listDiv = document.getElementById('quizList');
+
+    function render(data) {
+        listDiv.innerHTML = '';
+        data.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'quiz-card';
+            card.innerHTML = `
+                <span class="question-title">Câu ${index + 1}: ${item.q}</span>
+                <div class="answer-box">✔ Đáp án: ${item.a}</div>
+            `;
+            listDiv.appendChild(card);
+        });
+    }
+
+    function filterQuiz() {
+        const val = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = quizData.filter(i => i.q.toLowerCase().includes(val) || i.a.toLowerCase().includes(val));
+        render(filtered);
+        document.getElementById('noResults').style.display = filtered.length ? 'none' : 'block';
+    }
+
+    // Khởi tạo
+    render(quizData);
+</script>
+
+</body>
+</html>
